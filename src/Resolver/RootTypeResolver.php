@@ -42,6 +42,10 @@ final readonly class RootTypeResolver
      *         name: string,
      *         description: null|string,
      *         type: Closure(): Type
+     *     }|array{
+     *         name: string,
+     *         type: Type,
+     *         description: string
      *     }>,
      *     resolve: Closure,
      *     deprecationReason?: string
