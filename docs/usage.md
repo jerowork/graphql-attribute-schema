@@ -817,7 +817,7 @@ To set up a connection, use `ConnectionType`:
 - It can be used as an **output type** for `#[Query]` and `#[Mutation]`.
 - It can also be used for **return types** in `#[Type]` methods.
 
-If you use `ConnectionType`, the return type **must** be `Connection`.  
+If you use `ConnectionType`, the return type **must** be `Connection` (or a [custom connection](#custom-connection-fields) extending it).  
 This is a **DTO** that contains a list of entities (nodes) and pagination details:
 
 - `hasPreviousPage`
@@ -839,6 +839,77 @@ You can also define additional custom input arguments if needed.
 Each 'node' in a connection must have a `#[Cursor]` attribute. You can add this on a **property** or a **method**. This defines the cursor output for each "edge."
 
 💡 **Note:** If you **don't** define a `#[Cursor]`, the cursor will always be `null` when querying.
+
+### Custom connection fields
+
+By default, a connection type (e.g. `UserConnection`) only has `edges` and `pageInfo`.  
+The Relay specification allows a connection to have additional fields, such as `totalCount`.
+
+To add fields, extend `Connection`, mark the class with `#[Type]` and return it instead of `Connection`:
+
+```php
+use Jerowork\GraphqlAttributeSchema\Attribute\Autowire;
+use Jerowork\GraphqlAttributeSchema\Attribute\Field;
+use Jerowork\GraphqlAttributeSchema\Attribute\Option\ConnectionType;
+use Jerowork\GraphqlAttributeSchema\Attribute\Query;
+use Jerowork\GraphqlAttributeSchema\Attribute\Type;
+use Jerowork\GraphqlAttributeSchema\Type\Connection\Connection;
+use Jerowork\GraphqlAttributeSchema\Type\Connection\EdgeArgs;
+
+#[Type(name: 'UserConnection', description: 'Paginated users')]
+final readonly class UserConnection extends Connection
+{
+    public function __construct(
+        array $nodes,
+        bool $hasNextPage,
+        private string $status,
+    ) {
+        parent::__construct($nodes, hasNextPage: $hasNextPage);
+    }
+
+    #[Field]
+    public function getTotalCount(#[Autowire] UserRepository $repository): int
+    {
+        return $repository->countByStatus($this->status);
+    }
+}
+
+final readonly class UsersQuery
+{
+    #[Query(type: new ConnectionType(User::class))]
+    public function getUsers(string $status, EdgeArgs $edgeArgs): UserConnection
+    {
+        // ...
+
+        return new UserConnection($users, $hasNextPage, $status);
+    }
+}
+```
+
+```graphql
+query {
+    users(status: "active", first: 15) {
+        totalCount
+        edges {
+            node {
+                id
+            }
+        }
+    }
+}
+```
+
+Fields are defined the same way as in any other `#[Type]`, so properties, methods, `#[Arg]`, `#[Autowire]`, `#[MapContext]` and deferred type loaders can all be used.
+
+💡 **Tip:** Use a method with `#[Autowire]` for expensive fields like `totalCount`. The method is only called when the field is requested.
+
+Rules for a custom connection:
+
+- It must extend `Connection` and have the `#[Type]` attribute.
+- The GraphQL type name is taken from `#[Type]` (e.g. `#[Type(name: 'UserConnection')]`), and must be unique within the schema.  
+  Don't reuse the default name (e.g. `UserConnection`) when the same node type is also returned as a plain `Connection` elsewhere.
+- `edges` and `pageInfo` are reserved and cannot be used as field names.
+- It cannot implement an interface type.
 
 ## Deferred type loading (Solving N+1 problem)
 
