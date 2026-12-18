@@ -21,8 +21,10 @@ use Jerowork\GraphqlAttributeSchema\NodeParser\QueryNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\TypeReferenceDecider;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestInvalidQueryWithInvalidConnectionReturnType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestInvalidQueryWithInvalidReturnType;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestInvalidQueryWithNonStringableDeferredTypeLoaderReturnType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestQuery;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestQueryWithDeferredTypeLoader;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestQueryWithStringableDeferredTypeLoaderReturnType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\Loader\TestTypeLoader;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
@@ -146,5 +148,26 @@ final class QueryNodeParserTest extends TestCase
             null,
             TestTypeLoader::class,
         )], $nodes);
+    }
+
+    #[Test]
+    public function itShouldGuardNonStringableDeferredTypeLoaderReturnType(): void
+    {
+        self::expectException(ParseException::class);
+        self::expectExceptionMessage('Invalid return type for deferred type loader');
+
+        $class = new ReflectionClass(TestInvalidQueryWithNonStringableDeferredTypeLoaderReturnType::class);
+
+        iterator_to_array($this->parser->parse(Query::class, $class, $class->getMethod('__invoke')));
+    }
+
+    #[Test]
+    public function itShouldAllowStringableDeferredTypeLoaderReturnType(): void
+    {
+        $class = new ReflectionClass(TestQueryWithStringableDeferredTypeLoaderReturnType::class);
+
+        $nodes = iterator_to_array($this->parser->parse(Query::class, $class, $class->getMethod('__invoke')));
+
+        self::assertCount(1, $nodes);
     }
 }
