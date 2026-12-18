@@ -281,4 +281,45 @@ final class InputObjectTypeResolverTest extends TestCase
 
         self::assertNull($abstract);
     }
+
+    #[Test]
+    public function itShouldAbstractListWithNullItem(): void
+    {
+        $this->astContainer->setAst(new Ast(
+            new InputTypeNode(
+                TestSmallInputType::class,
+                'TestInput',
+                null,
+                [
+                    new FieldNode(
+                        ScalarTypeReference::create('string'),
+                        'id',
+                        null,
+                        [],
+                        FieldNodeType::Property,
+                        null,
+                        'id',
+                        null,
+                        null,
+                    ),
+                ],
+            ),
+        ));
+
+        $abstract = $this->resolver->abstract(new FieldNode(
+            ObjectTypeReference::create(TestSmallInputType::class)->setList()->setNullableValue(),
+            'smallInputs',
+            null,
+            [],
+            FieldNodeType::Property,
+            null,
+            'smallInputs',
+            null,
+            null,
+        ), [
+            'smallInputs' => [['id' => 'identifier'], null],
+        ]);
+
+        self::assertEquals([new TestSmallInputType('identifier'), null], $abstract);
+    }
 }

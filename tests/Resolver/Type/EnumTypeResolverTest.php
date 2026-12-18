@@ -265,4 +265,37 @@ final class EnumTypeResolverTest extends TestCase
 
         self::assertSame([TestEnumType::A, TestEnumType::D], $enum);
     }
+
+    #[Test]
+    public function itShouldResolveListWithNullItem(): void
+    {
+        $resolved = $this->resolver->resolve(
+            ObjectTypeReference::create(TestEnumType::class)->setList()->setNullableValue(),
+            fn() => [TestEnumType::A, null],
+        );
+
+        self::assertSame(['a', null], $resolved);
+    }
+
+    #[Test]
+    public function itShouldAbstractListWithNullItem(): void
+    {
+        $this->astContainer->setAst(new Ast(
+            new EnumNode(TestEnumType::class, 'enum', null, []),
+        ));
+
+        $enum = $this->resolver->abstract(new FieldNode(
+            ObjectTypeReference::create(TestEnumType::class)->setList()->setNullableValue(),
+            'enum',
+            null,
+            [],
+            FieldNodeType::Property,
+            null,
+            'enum',
+            null,
+            null,
+        ), ['enum' => ['a', null]]);
+
+        self::assertSame([TestEnumType::A, null], $enum);
+    }
 }

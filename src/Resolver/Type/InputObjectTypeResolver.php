@@ -69,11 +69,11 @@ final class InputObjectTypeResolver implements TypeResolver
         $className = $inputTypeNode->className;
 
         if ($node->reference instanceof ListableTypeReference && $node->reference->isList()) {
-            /** @var list<array<string, mixed>> $nodeArgs */
+            /** @var list<null|array<string, mixed>> $nodeArgs */
             $nodeArgs = $args[$node->name];
 
             return array_map(
-                fn($item) => new $className(...array_map(
+                fn($item) => $item === null ? null : new $className(...array_map(
                     fn(FieldNode $fieldNode) => $this->getTypeResolverSelector()
                         ->getResolver($fieldNode->reference)
                         ->abstract($fieldNode, $item),
