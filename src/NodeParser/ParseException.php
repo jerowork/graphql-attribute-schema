@@ -105,4 +105,24 @@ final class ParseException extends Exception
     {
         return new self(sprintf('Multiple cursors found for class: %s', $class));
     }
+
+    public static function missingConnectionType(string $class): self
+    {
+        return new self(sprintf('Connection %s can only be used in combination with ConnectionType', $class));
+    }
+
+    public static function missingTypeAttributeOnConnection(string $class): self
+    {
+        return new self(sprintf('Custom connection %s is missing the #[Type] attribute', $class));
+    }
+
+    public static function reservedConnectionFieldName(string $class, string $field): self
+    {
+        return new self(sprintf('Custom connection %s cannot define reserved field: %s', $class, $field));
+    }
+
+    public static function connectionCannotImplementInterface(string $class): self
+    {
+        return new self(sprintf('Custom connection %s cannot implement an interface type', $class));
+    }
 }

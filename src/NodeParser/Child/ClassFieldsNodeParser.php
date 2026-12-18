@@ -54,9 +54,9 @@ final readonly class ClassFieldsNodeParser
                 throw ParseException::invalidPropertyType($class->getName(), $property->getName());
             }
 
-            // When reference is ConnectionType, the property needs to have Connection as type
+            // When reference is ConnectionType, the property needs to have Connection (or a subclass) as type
             if ($reference instanceof ConnectionTypeReference) {
-                if (!$property->getType() instanceof ReflectionNamedType || $property->getType()->getName() !== Connection::class) {
+                if (!$property->getType() instanceof ReflectionNamedType || !is_a($property->getType()->getName(), Connection::class, true)) {
                     throw ParseException::invalidConnectionPropertyType($class->getName(), $property->getName());
                 }
             }
@@ -108,9 +108,9 @@ final readonly class ClassFieldsNodeParser
                 throw ParseException::invalidReturnType($class->getName(), $method->getName());
             }
 
-            // When reference is ConnectionType, the property needs to have Connection as return type
+            // When reference is ConnectionType, the property needs to have Connection (or a subclass) as return type
             if ($reference instanceof ConnectionTypeReference) {
-                if (!$returnType instanceof ReflectionNamedType || $returnType->getName() !== Connection::class) {
+                if (!$returnType instanceof ReflectionNamedType || !is_a($returnType->getName(), Connection::class, true)) {
                     throw ParseException::invalidConnectionReturnType($class->getName(), $method->getName());
                 }
             }
