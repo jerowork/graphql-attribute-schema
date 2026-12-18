@@ -11,7 +11,7 @@ use Traversable;
 /**
  * @implements IteratorAggregate<mixed>
  */
-final readonly class Connection implements IteratorAggregate
+readonly class Connection implements IteratorAggregate
 {
     /**
      * @param array<mixed> $nodes
