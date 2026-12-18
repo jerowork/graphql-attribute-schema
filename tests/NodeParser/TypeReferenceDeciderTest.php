@@ -17,11 +17,16 @@ use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ConnectionTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ObjectTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ScalarTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\UnionTypeReference;
+use Jerowork\GraphqlAttributeSchema\NodeParser\ParseException;
 use Jerowork\GraphqlAttributeSchema\NodeParser\TypeReferenceDecider;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestConnectionMutation;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestMutation;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestNullableConnectionMutation;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestInvalidQueryWithConnectionWithoutConnectionType;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestInvalidQueryWithCustomConnectionWithoutTypeAttribute;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestQueryWithCustomConnection;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Query\TestQueryWithUnionType;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnection;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestTypeWithAutowire;
 use PHPUnit\Framework\Attributes\Test;
@@ -319,5 +324,51 @@ final class TypeReferenceDeciderTest extends TestCase
             'Union_TestType_TestTypeWithAutowire',
             [TestType::class, TestTypeWithAutowire::class],
         )->setNullableValue()));
+    }
+
+    #[Test]
+    public function itShouldReturnCustomConnectionFromReturnType(): void
+    {
+        $decider = new TypeReferenceDecider();
+
+        $type = (new ReflectionClass(TestQueryWithCustomConnection::class))->getMethod('__invoke')->getReturnType();
+
+        $reference = $decider->getTypeReference($type, new Query(type: new ConnectionType(TestType::class)));
+
+        self::assertTrue($reference?->equals(ConnectionTypeReference::create(TestType::class, TestCustomConnection::class)));
+    }
+
+    #[Test]
+    public function itShouldReturnNullableCustomConnectionFromReturnType(): void
+    {
+        $decider = new TypeReferenceDecider();
+
+        $type = (new ReflectionClass(TestQueryWithCustomConnection::class))->getMethod('nullable')->getReturnType();
+
+        $reference = $decider->getTypeReference($type, new Query(type: new NullableType(new ConnectionType(TestType::class))));
+
+        self::assertTrue($reference?->equals(ConnectionTypeReference::create(TestType::class, TestCustomConnection::class)->setNullableValue()));
+    }
+
+    #[Test]
+    public function itShouldGuardCustomConnectionWithoutTypeAttribute(): void
+    {
+        self::expectException(ParseException::class);
+        self::expectExceptionMessage('is missing the #[Type] attribute');
+
+        $type = (new ReflectionClass(TestInvalidQueryWithCustomConnectionWithoutTypeAttribute::class))->getMethod('__invoke')->getReturnType();
+
+        (new TypeReferenceDecider())->getTypeReference($type, new Query(type: new ConnectionType(TestType::class)));
+    }
+
+    #[Test]
+    public function itShouldGuardConnectionWithoutConnectionType(): void
+    {
+        self::expectException(ParseException::class);
+        self::expectExceptionMessage('can only be used in combination with ConnectionType');
+
+        $type = (new ReflectionClass(TestInvalidQueryWithConnectionWithoutConnectionType::class))->getMethod('__invoke')->getReturnType();
+
+        (new TypeReferenceDecider())->getTypeReference($type, new Query());
     }
 }

@@ -9,6 +9,7 @@ use Jerowork\GraphqlAttributeSchema\Attribute\Mutation;
 use Jerowork\GraphqlAttributeSchema\Attribute\Type;
 use Jerowork\GraphqlAttributeSchema\Node\Child\ArgNode;
 use Jerowork\GraphqlAttributeSchema\Node\MutationNode;
+use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ConnectionTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ObjectTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ScalarTypeReference;
 use Jerowork\GraphqlAttributeSchema\NodeParser\Child\ArgNodeParser;
@@ -22,6 +23,9 @@ use Jerowork\GraphqlAttributeSchema\NodeParser\TypeReferenceDecider;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestInvalidMutationWithInvalidConnectionReturnType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestInvalidMutationWithInvalidReturnType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestMutation;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Mutation\TestMutationWithCustomConnection;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnection;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestType;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -112,5 +116,19 @@ final class MutationNodeParserTest extends TestCase
             null,
             null,
         )], $nodes);
+    }
+
+    #[Test]
+    public function itShouldParseMutationWithCustomConnection(): void
+    {
+        $class = new ReflectionClass(TestMutationWithCustomConnection::class);
+
+        $nodes = iterator_to_array($this->parser->parse(Mutation::class, $class, $class->getMethod('mutation')));
+
+        self::assertCount(1, $nodes);
+        self::assertInstanceOf(MutationNode::class, $nodes[0]);
+        self::assertTrue($nodes[0]->outputReference->equals(
+            ConnectionTypeReference::create(TestType::class, TestCustomConnection::class),
+        ));
     }
 }

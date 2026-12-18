@@ -20,10 +20,14 @@ use Jerowork\GraphqlAttributeSchema\NodeParser\Child\CursorNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\Child\EdgeArgsNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\Child\MapContextNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\Child\MethodArgumentsNodeParser;
+use Jerowork\GraphqlAttributeSchema\NodeParser\ParseException;
 use Jerowork\GraphqlAttributeSchema\NodeParser\TypeNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\TypeReferenceDecider;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\InterfaceType\AbstractTestInterfaceType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\InterfaceType\TestInterfaceType;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnection;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnectionWithInterface;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnectionWithReservedField;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestExtendsAbstractInterfaceType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestExtendsInterfaceType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestType;
@@ -253,5 +257,58 @@ final class TypeNodeParserTest extends TestCase
             null,
             [AbstractTestInterfaceType::class],
         )], $nodes);
+    }
+
+    #[Test]
+    public function itShouldParseCustomConnection(): void
+    {
+        $class = new ReflectionClass(TestCustomConnection::class);
+
+        $nodes = iterator_to_array($this->parser->parse(Type::class, $class, null));
+
+        self::assertEquals([
+            new TypeNode(
+                TestCustomConnection::class,
+                'TestCustomConnection',
+                'A custom connection',
+                [
+                    new FieldNode(
+                        ScalarTypeReference::create('int'),
+                        'totalCount',
+                        null,
+                        [],
+                        FieldNodeType::Property,
+                        null,
+                        'totalCount',
+                        null,
+                        null,
+                    ),
+                ],
+                null,
+                [],
+            ),
+        ], $nodes);
+    }
+
+    #[Test]
+    public function itShouldGuardReservedFieldNameOnCustomConnection(): void
+    {
+        self::expectException(ParseException::class);
+        self::expectExceptionMessage('cannot define reserved field: edges');
+
+        $class = new ReflectionClass(TestCustomConnectionWithReservedField::class);
+
+        iterator_to_array($this->parser->parse(Type::class, $class, null));
+    }
+
+    #[Test]
+    public function itShouldGuardInterfaceOnCustomConnection(): void
+    {
+        self::expectException(ParseException::class);
+        self::expectExceptionMessage('cannot implement an interface type');
+
+        $class = new ReflectionClass(TestCustomConnectionWithInterface::class);
+
+        iterator_to_array($this->parser->parse(Type::class, $class, null));
     }
 }

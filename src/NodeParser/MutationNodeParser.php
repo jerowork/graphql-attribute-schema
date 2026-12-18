@@ -51,9 +51,9 @@ final readonly class MutationNodeParser implements NodeParser
             throw ParseException::invalidReturnType($class->getName(), $method->getName());
         }
 
-        // When reference is ConnectionType, the mutation needs to have Connection as return type
+        // When reference is ConnectionType, the mutation needs to have Connection (or a subclass) as return type
         if ($reference instanceof ConnectionTypeReference) {
-            if (!$returnType instanceof ReflectionNamedType || $returnType->getName() !== Connection::class) {
+            if (!$returnType instanceof ReflectionNamedType || !is_a($returnType->getName(), Connection::class, true)) {
                 throw ParseException::invalidConnectionReturnType($class->getName(), $method->getName());
             }
         }

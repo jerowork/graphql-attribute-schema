@@ -7,6 +7,7 @@ namespace Jerowork\GraphqlAttributeSchema\Test\NodeParser\Child;
 use DateTimeImmutable;
 use Jerowork\GraphqlAttributeSchema\Node\Child\FieldNode;
 use Jerowork\GraphqlAttributeSchema\Node\Child\FieldNodeType;
+use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ConnectionTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ObjectTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ScalarTypeReference;
 use Jerowork\GraphqlAttributeSchema\NodeParser\Child\ArgNodeParser;
@@ -17,10 +18,12 @@ use Jerowork\GraphqlAttributeSchema\NodeParser\Child\MapContextNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\Child\MethodArgumentsNodeParser;
 use Jerowork\GraphqlAttributeSchema\NodeParser\ParseException;
 use Jerowork\GraphqlAttributeSchema\NodeParser\TypeReferenceDecider;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnection;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestInvalidConnectionMethodType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestInvalidConnectionPropertyType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestInvalidType;
 use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestType;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestTypeWithCustomConnectionField;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -127,5 +130,19 @@ final class ClassFieldsNodeParserTest extends TestCase
                 null,
             ),
         ], $fields);
+    }
+
+    #[Test]
+    public function itShouldParseCustomConnectionFields(): void
+    {
+        $fields = $this->parser->parse(new ReflectionClass(TestTypeWithCustomConnectionField::class));
+
+        self::assertCount(2, $fields);
+
+        foreach ($fields as $field) {
+            self::assertTrue($field->reference->equals(
+                ConnectionTypeReference::create(TestType::class, TestCustomConnection::class),
+            ));
+        }
     }
 }

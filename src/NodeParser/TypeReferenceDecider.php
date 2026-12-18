@@ -11,6 +11,7 @@ use Jerowork\GraphqlAttributeSchema\Attribute\Option\ObjectType;
 use Jerowork\GraphqlAttributeSchema\Attribute\Option\ScalarType;
 use Jerowork\GraphqlAttributeSchema\Attribute\Option\Type;
 use Jerowork\GraphqlAttributeSchema\Attribute\Option\UnionType;
+use Jerowork\GraphqlAttributeSchema\Attribute\Type as TypeAttribute;
 use Jerowork\GraphqlAttributeSchema\Attribute\TypedAttribute;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ConnectionTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ListableTypeReference;
@@ -18,7 +19,9 @@ use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ObjectTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ScalarTypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\TypeReference;
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\UnionTypeReference;
+use Jerowork\GraphqlAttributeSchema\Type\Connection\Connection;
 use LogicException;
+use ReflectionClass;
 use ReflectionNamedType;
 use ReflectionType;
 use ReflectionUnionType;
@@ -40,7 +43,7 @@ final readonly class TypeReferenceDecider
             $attributeType = $attribute->getType();
 
             if ($attributeType instanceof ConnectionType) {
-                return ConnectionTypeReference::create($attributeType->edgeType);
+                return ConnectionTypeReference::create($attributeType->edgeType, $this->getCustomConnectionClassName($reflectionType));
             }
 
             if ($attributeType instanceof ListType) {
@@ -65,7 +68,7 @@ final readonly class TypeReferenceDecider
 
             if ($attributeType instanceof NullableType) {
                 if ($attributeType->type instanceof ConnectionType) {
-                    return ConnectionTypeReference::create($attributeType->type->edgeType)
+                    return ConnectionTypeReference::create($attributeType->type->edgeType, $this->getCustomConnectionClassName($reflectionType))
                         ->setNullableValue();
                 }
 
@@ -133,10 +136,35 @@ final readonly class TypeReferenceDecider
             /** @var class-string $className */
             $className = $reflectionType->getName();
 
+            if (is_a($className, Connection::class, true)) {
+                throw ParseException::missingConnectionType($className);
+            }
+
             $type = ObjectTypeReference::create($className);
         }
 
         return $reflectionType->allowsNull() ? $type->setNullableValue() : $type;
+    }
+
+    /**
+     * @throws ParseException
+     *
+     * @return null|class-string<Connection>
+     */
+    private function getCustomConnectionClassName(?ReflectionType $reflectionType): ?string
+    {
+        if (!$reflectionType instanceof ReflectionNamedType || !is_subclass_of($reflectionType->getName(), Connection::class)) {
+            return null;
+        }
+
+        /** @var class-string<Connection> $className */
+        $className = $reflectionType->getName();
+
+        if ((new ReflectionClass($className))->getAttributes(TypeAttribute::class) === []) {
+            throw ParseException::missingTypeAttributeOnConnection($className);
+        }
+
+        return $className;
     }
 
     private function getReferenceFromAttribute(ScalarType|string|Type $type, ?ReflectionType $reflectionType): TypeReference
