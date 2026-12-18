@@ -37,7 +37,8 @@ final readonly class NativeReflector implements Reflector
             }
 
             if ($collectNamespace) {
-                if ($token->is(T_NAME_QUALIFIED)) {
+                // T_STRING for a single-segment namespace (e.g. `namespace App;`), T_NAME_QUALIFIED otherwise
+                if ($token->is([T_NAME_QUALIFIED, T_STRING])) {
                     $namespace .= $token->text;
                 } elseif ($token->is(T_WHITESPACE)) {
                     continue;

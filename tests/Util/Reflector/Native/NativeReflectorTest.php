@@ -46,4 +46,20 @@ final class NativeReflectorTest extends TestCase
             AnotherEnum::class,
         ], $classNames);
     }
+
+    #[Test]
+    public function itShouldGetAllClassesInFileWithSingleSegmentNamespace(): void
+    {
+        // Not autoloadable (namespace outside of PSR-4 mapping)
+        require_once __DIR__ . '/Doubles/FileWithSingleSegmentNamespace.php';
+
+        $classes = iterator_to_array($this->reflector->getClasses(__DIR__ . '/Doubles/FileWithSingleSegmentNamespace.php'));
+
+        $classNames = array_map(fn($class) => $class->getName(), $classes);
+
+        self::assertSame([
+            'GraphqlAttributeSchemaTestDouble\SingleSegmentNamespaceClass',
+            'GraphqlAttributeSchemaTestDouble\SingleSegmentNamespaceEnum',
+        ], $classNames);
+    }
 }
