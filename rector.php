@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Rector\CodeQuality\Rector\FuncCall\RemoveSoleValueSprintfRector;
 use Rector\CodeQuality\Rector\FuncCall\UnwrapSprintfOneArgumentRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
-use Rector\CodingStyle\Rector\FuncCall\CountArrayToEmptyArrayComparisonRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Array_\RemoveDuplicatedArrayKeyRector;
 use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
@@ -28,7 +27,6 @@ use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
-use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
 use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 
@@ -45,8 +43,7 @@ $config = RectorConfig::configure()
         PrivatizeFinalClassMethodRector::class,
         UnwrapSprintfOneArgumentRector::class,
         RemoveSoleValueSprintfRector::class,
-        CountArrayToEmptyArrayComparisonRector::class,
-        // See withConfiguredRule below for more
+        SimplifyUselessVariableRector::class,
 
         // Misc - Deadcode
         RemoveUnusedForeachKeyRector::class,
@@ -78,10 +75,6 @@ $config = RectorConfig::configure()
 
         // PHP 8.3
         AddTypeToConstRector::class,
-        AddOverrideAttributeToOverriddenMethodsRector::class,
-    ])
-    ->withConfiguredRule(SimplifyUselessVariableRector::class, [
-        SimplifyUselessVariableRector::ONLY_DIRECT_ASSIGN => true,
     ]);
 
 return $config;
