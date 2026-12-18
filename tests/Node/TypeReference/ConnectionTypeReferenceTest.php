@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Jerowork\GraphqlAttributeSchema\Test\Node\TypeReference;
 
 use Jerowork\GraphqlAttributeSchema\Node\TypeReference\ConnectionTypeReference;
+use Jerowork\GraphqlAttributeSchema\Test\Doubles\Type\TestCustomConnection;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -41,5 +42,43 @@ final class ConnectionTypeReferenceTest extends TestCase
             ->setNullableValue();
 
         self::assertEquals(ConnectionTypeReference::fromArray($reference->toArray()), $reference);
+    }
+
+    #[Test]
+    public function itShouldCreateWithConnectionClassName(): void
+    {
+        $reference = ConnectionTypeReference::create(stdClass::class, TestCustomConnection::class);
+
+        self::assertSame(stdClass::class, $reference->className);
+        self::assertSame(TestCustomConnection::class, $reference->connectionClassName);
+    }
+
+    #[Test]
+    public function itShouldSerializeAndDeserializeWithConnectionClassName(): void
+    {
+        $reference = ConnectionTypeReference::create(stdClass::class, TestCustomConnection::class)
+            ->setNullableValue();
+
+        self::assertEquals(ConnectionTypeReference::fromArray($reference->toArray()), $reference);
+    }
+
+    #[Test]
+    public function itShouldDeserializePayloadWithoutConnectionClassName(): void
+    {
+        $reference = ConnectionTypeReference::fromArray([
+            'className' => stdClass::class,
+            'isValueNullable' => false,
+        ]);
+
+        self::assertNull($reference->connectionClassName);
+    }
+
+    #[Test]
+    public function itShouldCompareConnectionClassName(): void
+    {
+        $reference = ConnectionTypeReference::create(stdClass::class, TestCustomConnection::class);
+
+        self::assertTrue($reference->equals(ConnectionTypeReference::create(stdClass::class, TestCustomConnection::class)));
+        self::assertFalse($reference->equals(ConnectionTypeReference::create(stdClass::class)));
     }
 }
