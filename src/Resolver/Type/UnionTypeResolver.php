@@ -40,7 +40,13 @@ final class UnionTypeResolver implements TypeResolver
             throw new LogicException('Reference is not a UnionTypeReference');
         }
 
-        return new UnionType([
+        // The same union can be referenced multiple times, a schema can only contain one type per name
+        if ($this->builtTypesRegistry->hasType($reference->name)) {
+            /** @var UnionType */
+            return $this->builtTypesRegistry->getType($reference->name);
+        }
+
+        $union = new UnionType([
             'name' => $reference->name,
             'types' => array_map(
                 function (string $className) {
@@ -53,12 +59,16 @@ final class UnionTypeResolver implements TypeResolver
             ),
             'resolveType' => fn(object $objectValue) => $this->builtTypesRegistry->getType($objectValue::class),
         ]);
+
+        $this->builtTypesRegistry->addType($reference->name, $union);
+
+        return $union;
     }
 
     #[Override]
     public function resolve(TypeReference $reference, Closure $callback): mixed
     {
-        throw new LogicException('UnionType does not need to resolve');
+        return $callback();
     }
 
     #[Override]
