@@ -49,22 +49,22 @@ final class EnumTypeResolver implements TypeResolver
     }
 
     /**
-     * @return null|list<int|string>|int|string
+     * @return null|list<null|int|string>|int|string
      */
     #[Override]
     public function resolve(TypeReference $reference, Closure $callback): null|array|int|string
     {
         if ($reference instanceof ListableTypeReference && $reference->isList()) {
-            /** @var list<BackedEnum> $enums */
+            /** @var list<null|BackedEnum> $enums */
             $enums = $callback();
 
             foreach ($enums as $enum) {
-                if (!$enum instanceof BackedEnum) {
+                if ($enum !== null && !$enum instanceof BackedEnum) {
                     throw new LogicException('Enum must be a BackedEnum');
                 }
             }
 
-            return array_map(fn($enum) => $enum->value, $enums);
+            return array_map(fn($enum) => $enum?->value, $enums);
         }
 
         $enum = $callback();
@@ -81,7 +81,7 @@ final class EnumTypeResolver implements TypeResolver
     }
 
     /**
-     * @return null|list<BackedEnum>|BackedEnum
+     * @return null|list<null|BackedEnum>|BackedEnum
      */
     #[Override]
     public function abstract(ArgumentNode|FieldNode $node, array $args): null|array|BackedEnum
@@ -96,10 +96,10 @@ final class EnumTypeResolver implements TypeResolver
         $className = $enumNode->className;
 
         if ($node->reference instanceof ListableTypeReference && $node->reference->isList()) {
-            /** @var list<string> $value */
+            /** @var list<null|int|string> $value */
             $value = $args[$node->name];
 
-            return array_map(fn($item) => $className::from($item), $value);
+            return array_map(fn($item) => $item !== null ? $className::from($item) : null, $value);
         }
 
         /** @var null|string $value */
