@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Jerowork\GraphqlAttributeSchema;
 
+use Closure;
 use GraphQL\Type\Definition\ListOfType;
+use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\NonNull;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\Type;
@@ -62,10 +64,14 @@ final readonly class SchemaBuilder
      * When an implementation is not defined in a schema, it's not automatically loaded by the resolvers.
      * Therefore, load all interface implementation types on the root schema level as well.
      *
-     * @return iterable<Closure(): Type>
+     * Returns a list (not a generator), as webonyx can iterate the types more than once.
+     *
+     * @return list<Closure(): (NamedType&Type)>
      */
-    private function getTypesImplementingInterface(): iterable
+    private function getTypesImplementingInterface(): array
     {
+        $types = [];
+
         foreach ($this->astContainer->getAst()->getNodesImplementingInterface() as $node) {
             $typeReference = ObjectTypeReference::create($node->getClassName());
 
@@ -89,7 +95,10 @@ final readonly class SchemaBuilder
 
             $this->builtTypesRegistry->addType($node->getClassName(), $type);
 
-            yield fn() => $type;
+            /** @var NamedType&Type $type */
+            $types[] = fn() => $type;
         }
+
+        return $types;
     }
 }
