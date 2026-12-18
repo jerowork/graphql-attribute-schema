@@ -110,8 +110,11 @@ final readonly class RootTypeResolver
                 $arguments[] = $this->argumentNodeResolver->resolve($argumentNode, $args, $this->typeResolverSelector, $context);
             }
 
+            // Resolve output via its type resolver (as for fields), e.g. to serialize a BackedEnum by its value
             /** @var list<int|string|Stringable>|int|string|Stringable $result */
-            $result = $resolver->{$node->methodName}(...$arguments);
+            $result = $this->typeResolverSelector
+                ->getResolver($node->outputReference)
+                ->resolve($node->outputReference, fn() => $resolver->{$node->methodName}(...$arguments));
 
             if ($node->deferredTypeLoader !== null) {
                 return $this->deferredTypeResolver->resolve($node->deferredTypeLoader, $result);
