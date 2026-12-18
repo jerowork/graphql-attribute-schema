@@ -76,6 +76,7 @@ final readonly class SchemaBuilderFactory
                     $builtTypesRegistry,
                     new PageInfoTypeResolver($builtTypesRegistry),
                     new EdgeTypeResolver($astContainer, $builtTypesRegistry, $fieldResolver),
+                    $fieldResolver,
                 ),
             ),
         ]);
