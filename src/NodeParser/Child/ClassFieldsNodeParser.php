@@ -74,7 +74,10 @@ final readonly class ClassFieldsNodeParser
                     throw ParseException::invalidDeferredTypeLoaderReturnType($class->getName(), $property->getName());
                 }
 
-                if (!$property->getType() instanceof Stringable) {
+                if ($property->getType() instanceof ReflectionNamedType
+                    && !$property->getType()->isBuiltin()
+                    && !is_a($property->getType()->getName(), Stringable::class, true)
+                ) {
                     throw ParseException::invalidDeferredTypeLoaderReturnType($class->getName(), $property->getName());
                 }
             }
@@ -125,7 +128,10 @@ final readonly class ClassFieldsNodeParser
                     throw ParseException::invalidDeferredTypeLoaderReturnType($class->getName(), $method->getName());
                 }
 
-                if (!$returnType instanceof Stringable) {
+                if ($returnType instanceof ReflectionNamedType
+                    && !$returnType->isBuiltin()
+                    && !is_a($returnType->getName(), Stringable::class, true)
+                ) {
                     throw ParseException::invalidDeferredTypeLoaderReturnType($class->getName(), $method->getName());
                 }
             }

@@ -71,7 +71,10 @@ final readonly class QueryNodeParser implements NodeParser
                 throw ParseException::invalidDeferredTypeLoaderReturnType($class->getName(), $method->getName());
             }
 
-            if (!$returnType instanceof Stringable) {
+            if ($returnType instanceof ReflectionNamedType
+                && !$returnType->isBuiltin()
+                && !is_a($returnType->getName(), Stringable::class, true)
+            ) {
                 throw ParseException::invalidDeferredTypeLoaderReturnType($class->getName(), $method->getName());
             }
         }
